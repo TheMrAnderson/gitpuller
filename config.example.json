@@ -1,0 +1,7 @@
+{
+  "rootPath": "/path/to/your/repos",
+  "switchToBranch": false,
+  "repos": {},
+  "excludeRepos": [],
+  "additionalRepos": []
+}

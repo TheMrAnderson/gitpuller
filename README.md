@@ -1,112 +1,119 @@
 # GitPuller
 
-A Node.js cross-platform CLI tool to automatically pull updates for specified development branches in multiple git repositories, configurable per repository.
+GitPuller updates multiple Git repositories with one command. Point it at a directory containing your repositories, and it will find them, choose the appropriate branch, and pull available changes.
 
-## Installation
+## Requirements
 
-1. Ensure Node.js is installed.
-2. Clone or download this project.
-3. Run `npm install` to install dependencies (including ESLint for linting).
+- Node.js 18 or newer
+- Git available from your terminal
 
-## Development
-
-- Run `npm run lint` to check code style with ESLint.
-- Run `npm run lint:fix` to automatically fix linting issues.
-- The project uses `.editorconfig` for consistent formatting. Ensure your editor supports it.
-
-## Usage
-
-After installing globally (`npm install -g @themranderson/gitpuller`), run:
+## Install
 
 ```bash
-gitpuller
+npm install -g @themranderson/gitpuller
 ```
 
-Or locally:
-
-```bash
-npm start
-# or
-node index.js
-```
-
-To specify a custom config file:
-
-```bash
-gitpuller --config /path/to/my-config.json
-```
-
-For help:
+Confirm the command is available:
 
 ```bash
 gitpuller --help
 ```
 
-## Publishing
+## Quick start
 
-This package is automatically published to npm via GitHub Actions on pushes to the `master` branch as `@themranderson/gitpuller`. To set up publishing:
-
-1. Create an npm account if you don't have one.
-2. Generate an access token with publish permissions.
-3. Add the token as `NPM_TOKEN` in your repository's secrets (Settings > Secrets and variables > Actions).
-
-## Configuration
-
-Edit `config.json`:
-
-- `rootPath`: The root directory containing your git repositories.
-- `repos` (optional): An object mapping repository folder names to development branch overrides. Repositories do not need to be listed; all repositories found under `rootPath` are processed. Repositories without an override use `main`, then `master`, when either branch exists.
-- `excludeRepos` (optional): An array of repository folder names to skip. Matching is case-insensitive and applies to automatically discovered and `additionalRepos` repositories.
-- `additionalRepos` (optional): An array of objects with `path` and `branch` for repos outside `rootPath`.
-- `switchToBranch` (optional): Boolean, default `false`. If `true`, switch to the configured branch if not already on it (with stashing and popping).
-
-Example:
+Create a configuration file such as `~/.config/gitpuller/config.json`:
 
 ```json
 {
-  "rootPath": "/path/to/your/repos",
-  "switchToBranch": true,
+  "rootPath": "/home/your-name/Repo"
+}
+```
+
+Then run:
+
+```bash
+gitpuller --config ~/.config/gitpuller/config.json
+```
+
+`rootPath` is the directory containing the repositories you want GitPuller to update. GitPuller discovers repositories up to two directories below that location.
+
+If you run `gitpuller` without `--config`, it looks for `config.json` in your current directory.
+
+## Configuration
+
+The only required setting is `rootPath`.
+
+```json
+{
+  "rootPath": "/home/your-name/Repo",
+  "switchToBranch": false,
   "repos": {
-    "legacy-repo": "develop"
+    "legacy-project": "develop"
   },
   "excludeRepos": [
-    "repo-to-skip"
+    "archived-project"
   ],
   "additionalRepos": [
     {
-      "path": "/full/path/to/repo/folder",
+      "path": "/home/your-name/work/special-project",
       "branch": "main"
     }
   ]
 }
 ```
 
-## Usage
+- `rootPath` — Directory GitPuller scans for repositories.
+- `switchToBranch` — Whether GitPuller may temporarily switch branches. Defaults to `false`.
+- `repos` — Branch overrides keyed by repository folder name. Use this for repositories whose update branch is not `main` or `master`.
+- `excludeRepos` — Repository folder names to skip. Matching is case-insensitive.
+- `additionalRepos` — Repositories outside `rootPath`, each with a `path` and optional `branch`.
 
-Run the tool:
+An editable starting point is included as `config.example.json`.
+
+## How branches are selected
+
+For each repository, GitPuller uses:
+
+1. The branch specified for that repository in `repos`.
+2. Otherwise, `main` if it exists locally.
+3. Otherwise, `master` if it exists locally.
+
+If neither branch exists and no override is configured, the repository is skipped.
+
+## Branch switching and local changes
+
+By default, `switchToBranch` is `false`. Repositories currently on a different branch are skipped, so GitPuller does not change your checked-out branch.
+
+When `switchToBranch` is `true`, GitPuller:
+
+1. Stashes uncommitted changes when necessary.
+2. Switches to the selected update branch.
+3. Pulls changes from `origin`.
+4. Switches back to the original branch.
+5. Restores the stash.
+
+Errors in one repository are reported without stopping the remaining repositories.
+
+## Commands
+
+Use a specific configuration file:
 
 ```bash
-npm start
+gitpuller --config /path/to/config.json
 ```
 
-Or:
+Use `config.json` from the current directory:
 
 ```bash
-node index.js
+gitpuller
 ```
 
-The tool will:
+Show help:
 
-- Scan for git repositories under `rootPath` (up to depth 2).
-- For every discovered repository, use its configured branch override or automatically use `main` or `master` (in that order), switch branches if necessary (stashing changes if configured), pull updates if available, and switch back.
+```bash
+gitpuller --help
+```
 
-## Behavior
+## Supported platforms
 
-- All discovered repositories are processed unless listed in `excludeRepos`. Use `repos` only for repositories whose development branch is not `main` or `master`.
-- If you're already on the development branch, it will pull if there are remote changes.
-- If on a different branch, it stashes local changes, switches to the dev branch, pulls, switches back, and pops the stash.
-- Errors are logged but don't stop processing other repos.
-
-## Cross-Platform
-
-Works on Windows, Linux, and macOS, using Node.js built-in modules.
+GitPuller works on Linux, macOS, and Windows.

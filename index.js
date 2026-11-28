@@ -8,12 +8,41 @@ let configPath = 'config.json';
 if (process.argv[2] === '--config' && process.argv[3]) {
   configPath = process.argv[3];
 } else if (process.argv[2] === '--help' || process.argv[2] === '-h') {
-  console.log('Usage: node index.js [--config <config.json>]');
+  console.log(`Usage: gitpuller [--config <path>]
+
+GitPuller scans the rootPath from its JSON config file for Git repositories.
+Without --config, it reads config.json from the current directory.
+
+Example config:
+  { "rootPath": "/home/user/Repo" }`);
   process.exit(0);
 }
 
-const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+if (!fs.existsSync(configPath)) {
+  console.error(`Config file not found: ${path.resolve(configPath)}`);
+  console.error('Create a config.json file or pass one with --config <path>.');
+  process.exit(1);
+}
+
+let config;
+try {
+  config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+} catch (error) {
+  console.error(`Unable to read config file ${path.resolve(configPath)}: ${error.message}`);
+  process.exit(1);
+}
+
 const rootPath = config.rootPath;
+if (typeof rootPath !== 'string' || !rootPath.trim()) {
+  console.error(`Config file ${path.resolve(configPath)} must define a non-empty rootPath.`);
+  process.exit(1);
+}
+
+if (!fs.existsSync(rootPath) || !fs.statSync(rootPath).isDirectory()) {
+  console.error(`Configured rootPath is not a directory: ${rootPath}`);
+  process.exit(1);
+}
+
 const repoBranchOverrides = config.repos || {};
 const excludedRepos = new Set((config.excludeRepos || []).map(repo => repo.toLowerCase()));
 const additionalRepos = config.additionalRepos || [];
@@ -41,7 +70,7 @@ function getGitRepos(basePath) {
           }
         }
       }
-    } catch (e) {
+    } catch {
       // ignore
     }
   }

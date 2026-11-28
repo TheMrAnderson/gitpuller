@@ -1,8 +1,13 @@
 {
   "name": "@themranderson/gitpuller",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "A Node.js tool to pull updates for multiple git repositories.",
   "main": "index.js",
+  "files": [
+    "index.js",
+    "README.md",
+    "config.example.json"
+  ],
   "bin": {
     "gitpuller": "index.js"
   },
@@ -10,7 +15,7 @@
     "start": "node index.js",
     "lint": "eslint index.js",
     "lint:fix": "eslint index.js --fix",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --check index.js && node index.js --help"
   },
   "keywords": [
     "git",
@@ -21,7 +26,24 @@
   "author": "themranderson",
   "license": "ISC",
   "type": "commonjs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TheMrAnderson/gitpuller.git"
+  },
+  "bugs": {
+    "url": "https://github.com/TheMrAnderson/gitpuller/issues"
+  },
+  "homepage": "https://github.com/TheMrAnderson/gitpuller#readme",
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/",
+    "provenance": true
+  },
   "devDependencies": {
-    "eslint": "^8.57.1"
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0"
   }
 }
